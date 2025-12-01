@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ÖĞREK - Türkçe'nin Mimari Dil Atölyesi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Custom Tailwind Configuration for Academic Feel -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-blue': '#1e40af', // Koyu Mavi (Akademik)
+                        'secondary-green': '#10b981', // Canlı Yeşil (Enerji ve Gelişim)
+                        'light-bg': '#f3f4f6', // Açık Gri
+                        'sale-red': '#ef4444', // İndirim Kırmızısı
+                        'admin-red': '#dc2626', // Admin için Kırmızı
+                        'user-bg': '#e0f2f1', // Kullanıcı Paneli Arkaplan
+                        'premium-gold': '#FFD700', // Premium Paket Vurgu
+                        'bronze': '#cd7f32',
+                        'silver': '#c0c0c0',
+                        'gold': '#ffd700',
+                        'platinum': '#808080'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Inter font is preferred, ensuring a clean, modern look */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Teaser ve Accordion stilleri */
+        .content-hidden {
+            max-height: 0;
+            overflow: hidden;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            transition: max-height 0.4s ease-out, padding 0.4s ease-out;
+        }
+        .content-visible {
+            max-height: 800px; 
+            padding-top: 1rem !important;
+            padding-bottom: 1rem !important;
+            transition: max-height 0.4s ease-in, padding 0.4s ease-in;
+        }
+        .rotate-180 {
+            transform: rotate(180deg);
+        }
+        /* Auth ve Mobil Buton Stilleri */
+        .auth-button {
+            width: 100%;
+            padding: 0.75rem;
+            font-weight: 700;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s;
+        }
+        /* Çoklu Görünüm Yönetimi */
+        #main-content, #admin-portal, #user-portal {
+            display: none;
+        }
+        #main-content.active, #admin-portal.active, #user-portal.active {
+            display: block;
+        }
+        .admin-tab {
+            display: none;
+        }
+        .admin-tab.active {
+            display: block;
+        }
+        /* Satış etiketi için dönüşüm */
+        .sale-badge {
+            transform: rotate(-5deg);
+            top: -15px;
+            right: -15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Üst Menü (Header) -->
+    <header class="bg-white shadow-md sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <!-- Logo/Marka Adı -->
+            <div id="logo-button" class="text-2xl font-extrabold text-primary-blue flex items-center cursor-pointer" onclick="navigateTo('main')">
+                ÖĞREK.
+                <span class="text-secondary-green text-sm block font-normal -mt-1 ml-2">TÜRKÇE'NİN MİMARİ DİL ATÖLYESİ</span>
+            </div>
+            
+            <!-- Masaüstü Navigasyon ve Auth Menüsü -->
+            <div class="flex items-center space-x-6">
+                <!-- Navigasyon Linkleri -->
+                <nav class="hidden md:flex space-x-6 text-lg font-medium">
+                    <a href="#hizmetler" class="text-gray-600 hover:text-primary-blue transition duration-300" onclick="navigateTo('main')">Hizmetler</a>
+                    <a href="#materyaller" class="text-gray-600 hover:text-primary-blue transition duration-300" onclick="navigateTo('main')">Materyaller</a>
+                    <a href="#paketler" class="text-gray-600 hover:text-primary-blue transition duration-300" onclick="navigateTo('main')">Ders Paketleri</a>
+                    <a href="#hakkimizda" class="text-gray-600 hover:text-primary-blue transition duration-300" onclick="navigateTo('main')">Hakkımızda</a>
+                    <a href="#iletisim" class="bg-secondary-green text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition duration-300 shadow-md" onclick="navigateTo('main')">İletişim</a>
+                </nav>
+
+                <!-- KULLANICI/ADMİN/GİRİŞ YAP MENÜSÜ (Sağ Üst Köşe) -->
+                <div id="auth-dropdown-container" class="relative">
+                    <button id="auth-menu-button" class="flex items-center space-x-2 bg-primary-blue text-white px-4 py-2 rounded-xl hover:bg-opacity-90 transition duration-300 shadow-lg font-semibold min-w-[150px] justify-center" onclick="toggleAuthDropdown()">
+                        <span id="auth-menu-text">Giriş Yap / Kaydol</span>
+                        <svg id="auth-menu-icon" class="w-4 h-4 ml-1 transform transition duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+
+                    <!-- Auth Dropdown İçeriği -->
+                    <div id="auth-dropdown-content" class="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl p-4 z-20 hidden border border-gray-200">
+                        <!-- Giriş Yapılmamış Durum -->
+                        <div id="auth-content-logged-out" class="space-y-3">
+                            <p class="text-sm font-bold text-primary-blue border-b pb-2">Hesabınıza erişim:</p>
+                            <div id="auth-message-dropdown" class="hidden p-2 text-sm rounded-lg text-center font-semibold"></div>
+                            <form id="sign-in-form" class="space-y-3">
+                                <input type="email" id="auth-email" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-secondary-green focus:border-secondary-green" placeholder="E-posta Adresi" required>
+                                <input type="password" id="auth-password" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-secondary-green focus:border-secondary-green" placeholder="Şifre" required>
+                                <button type="submit" class="auth-button bg-primary-blue text-white hover:bg-opacity-90 text-sm shadow-md">Giriş Yap</button>
+                                <button type="button" id="register-button" class="auth-button bg-secondary-green text-white hover:bg-opacity-90 text-sm shadow-md">Hemen Kaydol</button>
+                            </form>
+                        </div>
+
+                        <!-- Giriş Yapılmış Durum -->
+                        <div id="auth-content-logged-in" class="space-y-2 hidden">
+                            <p class="text-sm font-bold text-secondary-green border-b pb-2">Hoş geldiniz, <span id="user-email-header"></span>!</p>
+                            <button id="user-panel-button-dropdown" class="w-full text-left px-3 py-2 bg-user-bg text-primary-blue rounded-lg hover:bg-opacity-80 transition duration-300 shadow-sm hidden" onclick="navigateTo('user')">Kullanıcı Paneli</button>
+                            <button id="admin-panel-button-dropdown" class="w-full text-left px-3 py-2 bg-admin-red text-white rounded-lg hover:bg-opacity-90 transition duration-300 shadow-sm hidden" onclick="navigateTo('admin')">Admin Paneli</button>
+                            <button id="sign-out-button-dropdown" class="w-full text-left px-3 py-2 bg-gray-200 text-red-600 rounded-lg hover:bg-gray-300 transition duration-300 shadow-sm font-semibold">Çıkış Yap</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobil Menü Butonu -->
+                <button id="menu-button" class="md:hidden text-primary-blue focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobil Açılır Menü (Butonları Kaldırdım, Auth Menü Düğmesi Kullanılmalı) -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white pb-2 border-t border-gray-200">
+            <a href="#hizmetler" class="block px-4 py-2 text-gray-700 hover:bg-light-bg" onclick="navigateTo('main')">Hizmetler</a>
+            <a href="#materyaller" class="block px-4 py-2 text-gray-700 hover:bg-light-bg" onclick="navigateTo('main')">Materyaller</a>
+            <a href="#paketler" class="block px-4 py-2 text-gray-700 hover:bg-light-bg" onclick="navigateTo('main')">Ders Paketleri</a>
+            <a href="#hakkimizda" class="block px-4 py-2 text-gray-700 hover:bg-light-bg" onclick="navigateTo('main')">Hakkımızda</a>
+            <a href="#iletisim" class="block px-4 py-2 bg-secondary-green text-white hover:bg-opacity-90" onclick="navigateTo('main')">İletişim</a>
+            <!-- Mobil Panel Butonları artık auth dropdown'da yer alıyor ancak link olarak burada da tutmak UX açısından mantıklı -->
+            <button id="user-panel-button-mobile" class="w-full text-left px-4 py-2 text-primary-blue hover:bg-light-bg hidden" onclick="navigateTo('user')">Kullanıcı Paneli</button>
+            <button id="admin-panel-button-mobile" class="w-full text-left px-4 py-2 text-admin-red hover:bg-light-bg hidden" onclick="navigateTo('admin')">Admin Paneli</button>
+            <button id="sign-out-button-mobile" class="w-full text-left px-4 py-2 text-red-600 hover:bg-light-bg hidden" onclick="signOutFromAuth()">Çıkış Yap</button>
+        </div>
+    </header>
+
+    <!-- ============================================== -->
+    <!-- ========== ANA SAYFA İÇERİĞİ (MAIN CONTENT) ========== -->
+    <!-- ============================================== -->
+    <div id="main-content" class="active">
+        <section class="py-16 sm:py-24 bg-primary-blue text-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-4">
+                    ÖĞREK: Sınavlarda Fark Yaratan Türkçe Mimari Dil Atölyesi.
+                </h1>
+                <p class="text-xl sm:text-2xl mb-8 opacity-90">
+                    LGS ve TYT öğrencileri için yaratıcı taktikler ve birebir koçluk ile başarıyı garantileyin.
+                </p>
+                <a href="#paketler" class="inline-block bg-secondary-green text-white text-xl font-bold px-10 py-4 rounded-xl shadow-lg hover:bg-opacity-90 transition duration-300 transform hover:scale-105">
+                    Şimdi Başarıya Adım At!
+                </a>
+                <div class="mt-12">
+                    
+                    
+                    <img src="https://placehold.co/1200x400/10b981/ffffff?text=Türkçe+Mimari+Dil+Atölyesi" alt="Türkçe Dil Becerileri Atölyesi görseli" class="w-full h-auto rounded-xl shadow-2xl object-cover mt-4">
+                </div>
+            </div>
+        </section>
+
+        <!-- Hizmetlerimiz (Service Cards) -->
+        <section id="hizmetler" class="py-16 sm:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-3xl sm:text-4xl font-bold text-center mb-12 text-primary-blue">
+                    TÜRKÇE'NİN MİMARİ DİL ATÖLYESİ Çözümleri
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <!-- 1. Özel Dersler -->
+                    <div class="bg-white p-6 rounded-xl shadow-xl hover:shadow-2xl transition duration-300 transform hover:-translate-y-1 border-b-4 border-secondary-green">
+                        <div class="text-4xl mb-4 text-secondary-green">💡</div>
+                        <h3 class="text-xl font-bold mb-3">Online Birebir Koçluk</h3>
+                        <p class="text-gray-600">Öğrencinin anlama, yazma ve dil bilgisi eksiklerine odaklı, kişisel gelişim planı.</p>
+                    </div>
+                    <!-- 2. Çalışma Kağıtları & PDF'ler -->
+                    <div class="bg-white p-6 rounded-xl shadow-xl hover:shadow-2xl transition duration-300 transform hover:-translate-y-1 border-b-4 border-primary-blue">
+                        <div class="text-4xl mb-4 text-primary-blue">📄</div>
+                        <h3 class="text-xl font-bold mb-3">Mimari Alıştırmalar</h3>
+                        <p class="text-gray-600">Paragraf taktikleri, dil bilgisi kısa yolları içeren özgün test ve alıştırma PDF'leri.</p>
+                    </div>
+                    <!-- 3. Hap Bilgiler -->
+                    <div class="bg-white p-6 rounded-xl shadow-xl hover:shadow-2xl transition duration-300 transform hover:-translate-y-1 border-b-4 border-secondary-green">
+                        <div class="text-4xl mb-4 text-secondary-green">⚡</div>
+                        <h3 class="text-xl font-bold mb-3">Kritik Hap Bilgiler</h3>
+                        <p class="text-gray-600">Sınav öncesi son dokunuşlar için Dil Bilgisi ve Anlatım Bozuklukları özet kartları.</p>
+                    </div>
+                    <!-- 4. Yaratıcı Etkinlikler (Yazma & Anlama Odaklı) -->
+                    <div class="bg-white p-6 rounded-xl shadow-xl hover:shadow-2xl transition duration-300 transform hover:-translate-y-1 border-b-4 border-primary-blue">
+                        <div class="text-4xl mb-4 text-primary-blue">✍️</div>
+                        <h3 class="text-xl font-bold mb-3">Yaratıcı Yazma Atölyesi</h3>
+                        <p class="text-gray-600">Makale, deneme ve özetleme becerilerini geliştiren, yorum gücünü artıran etkinlikler.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- YENİ BÖLÜM: Materyaller -->
+        <section id="materyaller" class="py-16 sm:py-24 bg-white">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-center mb-16 text-secondary-green border-b-4 border-secondary-green pb-4 inline-block mx-auto">
+                    Materyallerimizden Ücretsiz Örnekler: Hap Bilgileri Keşfet!
+                </h2>
+                
+                <!-- === BÖLÜM 1: DÖRT TEMEL DİL BECERİLERİ === -->
+                <div class="mb-16 p-6 rounded-xl bg-light-bg shadow-lg border border-gray-300">
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-primary-blue mb-8 border-b-2 border-primary-blue pb-3">
+                        1. Yaratıcı Öğrenme: Dört Temel Dil Becerisi Gelişim Atölyesi
+                    </h3>
+                    <div class="space-y-6">
+                        
+                        <!-- 1. OKUMA/ANLAMA BECERİSİ -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-okuma-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>📚 OKUMA: Düşünce Dedektifi (Yazarın Görüşünü Çürütme Oyunu)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-okuma-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: Neden? Sorusu</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Bir metni okurken, her temel fikirden sonra dur ve kendine **"Yazar neden böyle düşünüyor? Ona katılıyor muyum?"** diye sor. Bu eleştirel sorgulama, metni sadece okumanı değil, onu **sezerek yorumlamanı** sağlar ve anlama hızını artırır.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu beceriyi geliştirmek için ➡️ **SİLİNMEZ İZ** veya diğer paketlerimizdeyiz!</p>
+                            </div>
+                        </div>
+
+                        <!-- 2. YAZMA BECERİSİ -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-yazma-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>✍️ YAZMA: Başlık Dedektifliği (Anahtar Kelime Sırrı)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-yazma-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: Kelime Sayacı</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Yazmaya başlamadan önce, anlatmak istediğin konuyu en iyi özetleyen **3-4 temel kelimeyi** belirle. Başlığının bu kelimeleri içermesi, okuyucuna konuyu **sezdirmenin** en hızlı yoludur.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu beceriyi geliştirmek için ➡️ **SİLİNMEZ İZ** veya diğer paketlerimizdeyiz!</p>
+                            </div>
+                        </div>
+
+                        <!-- 3. DİNLEME/ANLAMA BECERİSİ -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-dinleme-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>🎧 DİNLEME: Duygu Filtresi (Konuşmacının Şifresi)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-dinleme-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: Tonlama Tahlili</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Dinlediğin kişi, kelimelere yaptığı **vurgularla** (tonlama) asıl fikrini sana **sezdirir**. Eğer bir kelimeye fazladan vurgu yapıyorsa, o kelime veya cümle büyük ihtimalle metnin ana fikridir.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu beceriyi geliştirmek için ➡️ **SİLİNMEZ İZ** veya diğer paketlerimizdeyiz!</p>
+                            </div>
+                        </div>
+
+                        <!-- 4. KONUŞMA BECERİSİ -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-konusma-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>🗣️ KONUŞMA: Köprü Kelimeler (Akıcılık Hilesi)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-konusma-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: Zaman Kazanma</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Konuşurken takıldığında veya ne söyleyeceğini düşünürken, araya **"Özetle,"** veya **"Başka bir deyişle,"** gibi "köprü kelimeler" at. Bu kelimeler sana düşünme zamanı kazandırır ve konuşmanın **akıcılığını sezdirir**.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu beceriyi geliştirmek için ➡️ **SİLİNMEZ İZ** veya diğer paketlerimizdeyiz!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- === BÖLÜM 2: SINAV ODAKLI KRİTİK HAP BİLGİLER (3 LGS + 3 TYT) === -->
+                <div class="mb-10 p-6 rounded-xl bg-light-bg shadow-lg border border-gray-300">
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-primary-blue mb-8 border-b-2 border-primary-blue pb-3">
+                        2. Sınav Odaklı Kritik Hap Bilgiler
+                    </h3>
+                    
+                    <h4 class="text-xl font-bold text-secondary-green mb-4 mt-6">LGS (Ortaokul) - En Zor 3 Konu</h4>
+                    <div class="space-y-6">
+                        
+                        <!-- LGS 1: Cümlenin Ögeleri -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-lgs1-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>🕵️ Cümlenin Ögeleri: Dedektiflik Oyunu (Öge Avı)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-lgs1-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: Anahtar Sorular</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Cümlede ilk önce Yüklemi (eylem/yargı) ve Özne'yi (kim/ne) bul. Geri kalan tüm kelime gruplarını (nesne, tamlayıcı) bulmak için, yükleme **"hangi, neyi, kime"** gibi anahtar soruları sorarak **sezdirme** yap.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu taktiğin tamamı ➡️ **ÖZ GÜÇ** paketinde!</p>
+                            </div>
+                        </div>
+                        
+                        <!-- LGS 2: Fiilde Çatı -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-lgs2-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>🪞 Fiilde Çatı: Sihirli Ayna Taktikleri (Geçişli/Geçişsiz Şifresi)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-lgs2-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: "ONU" Kelimesi</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Fiilin önüne sadece **"ONU"** kelimesini getirerek eylemin **GEÇİŞLİ** mi yoksa **GEÇİŞSİZ** mi olduğunu anında bulun! Bu test, nesne alıp alamayacağını **sezdirir**.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu taktiğin tamamı ➡️ **ÖZ GÜÇ** paketinde!</p>
+                            </div>
+                        </div>
+
+                        <!-- LGS 3: Yazım Kuralları (de/ki) -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-lgs3-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>🔪 Yazım Kuralları: Ayırma Bıçağı (de/ki'nin Ayrı Yazılma Sırrı)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-lgs3-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: Çıkarma Testi</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Bağlaç olan **-ki** veya **-de** kelimesini cümleden çıkardığında cümlenin anlamı bozulmuyorsa, bu kelimelerin **AYRI** yazılacağını **sezdirir**. Eğer anlam bozuluyorsa bitişik yazılır (ek).
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu taktiğin tamamı ➡️ **ÖZ GÜÇ** paketinde!</p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <h4 class="text-xl font-bold text-secondary-green mb-4 mt-8">TYT (Lise) - Kritik 3 Konu</h4>
+                    <div class="space-y-6">
+
+                        <!-- TYT 1: Paragraf Soru Kökü Taktikleri -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-tyt1-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>🚀 Paragraf Hız Kodu: Soru Kökü Filtresi (Zaman Kazanma)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-tyt1-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: Negatif Kök Kontrolü</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Soru kökünde **"değildir," "ulaşılamaz," "yanlıştır"** gibi olumsuz (negatif) ifadeler varsa, cevabın paragrafta **gizlendiğini** ve yazarın ana fikrinin aksine, paragrafta geçen **yardımcı bir düşünceyi** araman gerektiğini bu ifade sana **sezdirir**.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu taktiğin tamamı ➡️ **MİMARİ ZİRVE** paketinde!</p>
+                            </div>
+                        </div>
+                        
+                        <!-- TYT 2: Dil Bilgisi - Sözcük Türleri (İsim mi? Sıfat mı? Zarf mı?) -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-tyt2-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>🔑 Sözcük Türleri: Görev Kartı (İsim mi? Sıfat mı? Zarf mı?)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-tyt2-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: Nereyi Etkiliyor?</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Kelimenin türünü bulmak için, o kelimenin cümlede **nereyi etkilediğine** bak. Eğer bir **ismi** etkiliyorsa **Sıfat**'tır. Eğer bir **fiili** veya başka bir **sıfatı/zarfı** etkiliyorsa **Zarf**'tır. Etkilediği yeri bulmak, sana türünü **sezdirir**.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu taktiğin tamamı ➡️ **MİMARİ ZİRVE** paketinde!</p>
+                            </div>
+                        </div>
+
+                        <!-- TYT 3: Yazım Kuralları (Bitişik/Ayrı Yazım) -->
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200">
+                            <button id="teaser-tyt3-btn" class="flex justify-between items-center w-full p-6 text-left font-bold text-xl text-primary-blue hover:bg-gray-100 transition duration-300 rounded-xl focus:outline-none">
+                                <span>📝 Yazım Kuralları: Anlam Testi (Bitişik mi? Ayrı mı?)</span>
+                                <span class="transform transition-transform duration-300">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="teaser-tyt3-content" class="content-hidden px-6 text-gray-700">
+                                <h4 class="font-semibold text-lg text-secondary-green mb-2">Sezdirme Taktik: İkinci Kelimeyi Çıkarma</h4>
+                                <p class="mb-3 border-l-4 border-secondary-green pl-3">
+                                    Birleşik kelimelerin ayrı mı, bitişik mi yazılacağını anlamak için **ikinci kelimenin gerçek anlamını koruyup korumadığına** bak. Anlam kaybetmişse (Örn: `Hanımeli`) **BİTİŞİK** yazılır. Koruyorsa (Örn: `su yolu`) **AYRI** yazılacağını bu test **sezdirir**.
+                                </p>
+                                <p class="text-sm font-medium text-red-500 mt-2">Bu taktiğin tamamı ➡️ **MİMARİ ZİRVE** paketinde!</p>
+                            </div>
+                        </div>
+                    </div>
+
+
+                <div class="text-center mt-10">
+                    <a href="#paketler" class="inline-block bg-primary-blue text-white text-xl font-bold px-8 py-3 rounded-xl shadow-lg hover:bg-opacity-90 transition duration-300 transform hover:scale-105">
+                        Tüm Taktikleri Öğrenmek İçin Paketleri Gör
+                    </a>
+                </div>
+            </div>
+        </section>
+        <!-- ÖRNEK MATERYALLER SONU -->
+
+
+        <!-- Ders Paketleri Önizlemesi (Dynamically Loaded/Updated) -->
+        <section id="paketler" class="py-16 sm:py-24 bg-light-bg">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-3xl sm:text-4xl font-bold text-center mb-12 text-primary-blue">
+                    Size Özel Başarı Paketlerimiz
+                </h2>
+                <!-- Paketler Buraya JS ile Yüklenecek -->
+                <div id="package-cards-container" class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                    <!-- Paket Yükleniyor Mesajı -->
+                    <div class="md:col-span-4 text-center p-10 text-gray-500 font-semibold" id="packages-loading-message">Ders Paketleri Yükleniyor...</div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Hakkımızda/Neden Biz? Bölümü -->
+        <section id="hakkimizda" class="py-16 sm:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-3xl sm:text-4xl font-bold text-center mb-12 text-primary-blue">
+                    Neden Bizi Tercih Etmelisiniz?
+                </h2>
+                <div class="md:flex md:space-x-12 items-center">
+                    <!-- Öğretmen Görseli Yer Tutucusu -->
+                    <div class="md:w-1/3 mb-6 md:mb-0">
+                        
+                        
+                        <img src="https://placehold.co/400x400/1e40af/ffffff?text=Öğretmen+Profili" alt="Öğretmen profili görseli" class="rounded-full w-48 h-48 mx-auto object-cover border-4 border-secondary-green shadow-xl">
+                    </div>
+                    <!-- Metin -->
+                    <div class="md:w-2/3 space-y-4 text-lg">
+                        <p class="italic font-medium text-primary-blue">
+                            "Eğitimde ezberci yaklaşımlar yerine, öğrencinin konuyu gerçekten anlamasını, yorumlamasını ve sınavda doğru taktikleri uygulamasını hedefliyorum."
+                        </p>
+                        <ul class="list-none space-y-2">
+                            <li class="flex items-start">
+                                <span class="text-secondary-green text-xl mr-2">✓</span>
+                                <span class="text-gray-700">MEB müfredatına ve güncel sınav sistemine tam uyumlu, sadece Türkçe odaklı içerikler.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-secondary-green text-xl mr-2">✓</span>
+                                <span class="text-gray-700">Öğrencinin seviyesine özel hazırlanmış, dikkat çekici ve yaratıcı materyaller (Dil Bilgisi ve Paragraf).</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-secondary-green text-xl mr-2">✓</span>
+                                <span class="text-gray-700">LGS ve TYT Türkçe sınavlarına yönelik garantili başarı odaklı taktik ve stratejiler.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- İletişim Formu / CTA -->
+        <section id="iletisim" class="py-16 bg-primary-blue text-white">
+            <div class="max-w-xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">Hemen İletişime Geçin!</h2>
+                <p class="text-xl mb-8 opacity-90">
+                    Size en uygun ders paketi hakkında bilgi almak ve ilk deneme dersinizi planlamak için formu doldurun veya doğrudan ulaşın.
+                </p>
+                
+                <!-- İletişim Bilgileri -->
+                <div class="mb-8 space-y-3">
+                    <p class="text-2xl font-bold text-secondary-green">
+                        📞 0553 440 29 65
+                    </p>
+                    <p class="text-lg">
+                        📧 vandenmen07@gmail.com
+                    </p>
+                </div>
+                
+                <!-- CTA BUTON: Modal Açma -->
+                <button class="bg-secondary-green text-primary-blue text-2xl font-bold px-10 py-4 rounded-xl shadow-lg hover:bg-white hover:text-primary-blue transition duration-300 transform hover:scale-105" onclick="showContactModal()">
+                    Ücretsiz Danışmanlık Alın
+                </button>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="bg-gray-800 text-white py-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center text-center md:text-left">
+                <div class="mb-4 md:mb-0">
+                    <p class="text-xl font-bold">ÖĞREK.</p>
+                    <p class="text-sm text-gray-400">TÜRKÇE'NİN MİMARİ DİL ATÖLYESİ</p>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-sm">📧 E-posta: vandenmen07@gmail.com</p>
+                    <p class="text-sm">📞 Telefon: 0553 440 29 65</p>
+                    <p class="text-sm text-gray-400">&copy; 2024 Tüm Hakları Saklıdır.</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+    <!-- ANA SAYFA İÇERİĞİ SONU -->
+
+    <!-- ============================================== -->
+    <!-- ========== KULLANICI (USER) PORTALI (YENİ TASARIM) ========== -->
+    <!-- ============================================== -->
+    <div id="user-portal" class="min-h-screen bg-user-bg p-4 sm:p-10">
+        <div class="max-w-5xl mx-auto">
+            <h1 class="text-4xl font-extrabold text-secondary-green mb-8 border-b-4 border-secondary-green pb-3">
+                Öğrenci Paneli
+            </h1>
+            
+            <!-- Bilgi Kartı -->
+            <div class="bg-white p-6 rounded-xl shadow-2xl mb-8 border-l-8 border-primary-blue">
+                <h2 class="text-2xl font-bold text-primary-blue mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2 text-secondary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                    Hesap Bilgileriniz
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-gray-700">
+                    <div class="p-3 bg-light-bg rounded-lg">
+                        <p class="font-bold text-sm text-primary-blue">Kullanıcı E-posta</p>
+                        <p class="font-medium text-secondary-green break-words" id="user-email-display">Yükleniyor...</p>
+                    </div>
+                    <div class="p-3 bg-light-bg rounded-lg md:col-span-2">
+                        <p class="font-bold text-sm text-primary-blue">Kullanıcı ID (Destek İçin Gerekli)</p>
+                        <p class="text-xs text-gray-600 font-mono break-words" id="user-id-display">Yükleniyor...</p>
+                        <button onclick="copyUserId()" class="mt-2 text-xs text-primary-blue hover:underline font-semibold flex items-center">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v4m0 0v4m0-4h4m-4 0H4m10 0h4m-4 0v4m-4-4v4"></path></svg>
+                            Kopyala
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Satın Alınan Paketler -->
+            <div class="bg-white p-6 rounded-xl shadow-2xl">
+                <h2 class="text-2xl font-bold text-primary-blue mb-6 border-b pb-2 flex items-center">
+                    <svg class="w-6 h-6 mr-2 text-sale-red" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                    Aktif Koçluk Paketlerim
+                </h2>
+                
+                <!-- Paket Listesi -->
+                <div id="user-packages-list" class="space-y-6">
+                    <div class="p-4 text-center text-gray-500 font-semibold" id="user-packages-loading">Paketleriniz yükleniyor...</div>
+                </div>
+                
+                <!-- Boş Paket Mesajı -->
+                <div id="user-packages-empty" class="hidden p-4 bg-yellow-100 text-yellow-800 rounded-xl text-center mt-6 border-l-4 border-yellow-600">
+                    Henüz aktif bir paketiniz bulunmamaktadır. Başarıya ulaşmak için hemen paketlerimizi inceleyin!
+                    <button class="mt-3 bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-yellow-700" onclick="navigateTo('main'); document.getElementById('paketler').scrollIntoView();">
+                        Paketleri İncele
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- KULLANICI (USER) PORTALI SONU -->
+    
+    <!-- ============================================== -->
+    <!-- ========== YÖNETİCİ (ADMIN) PORTALI (YENİ TASARIM) ========== -->
+    <!-- ============================================== -->
+    <div id="admin-portal" class="min-h-screen bg-gray-100 p-4 sm:p-10">
+        <div class="max-w-7xl mx-auto">
+            <h1 class="text-4xl font-extrabold text-admin-red mb-8 border-b-4 border-admin-red pb-3">
+                Yönetici Portalı
+            </h1>
+            <div class="bg-white p-4 rounded-xl shadow-lg mb-8 border-l-8 border-admin-red">
+                <p class="text-lg text-admin-red font-semibold">Yönetici Modu Aktif. Veri yönetimini dikkatli yapınız. (Local Storage Simülasyonu)</p>
+            </div>
+
+            <!-- TAB NAVIGASYON -->
+            <div class="flex border-b border-gray-300 mb-8">
+                <button id="tab-packages" class="px-4 py-2 text-lg font-semibold border-b-2 border-primary-blue text-primary-blue transition duration-300" onclick="showAdminTab('packages')">
+                    Koçluk Paketleri Yönetimi
+                </button>
+                <button id="tab-messages" class="px-4 py-2 text-lg font-semibold border-b-2 border-transparent text-gray-500 hover:text-primary-blue hover:border-primary-blue transition duration-300" onclick="showAdminTab('messages')">
+                    İletişim Mesajları (<span id="message-count" class="font-extrabold text-sale-red">0</span>)
+                </button>
+            </div>
+
+            <!-- 1. DERS PAKETLERİ YÖNETİMİ -->
+            <div id="admin-packages" class="admin-tab active">
+                <h2 class="text-3xl font-bold text-primary-blue mb-6">Paketleri Düzenle</h2>
+                <div id="admin-packages-container" class="space-y-8">
+                    <div class="p-4 text-center text-gray-500" id="admin-packages-loading">Paket verileri yükleniyor...</div>
+                </div>
+            </div>
+
+            <!-- 2. İLETİŞİM MESAJLARI -->
+            <div id="admin-messages" class="admin-tab hidden">
+                <h2 class="text-3xl font-bold text-primary-blue mb-6">Gelen Danışmanlık Talepleri</h2>
+                <div id="messages-list" class="space-y-4">
+                    <div class="p-4 text-center text-gray-500" id="messages-loading">Mesajlar yükleniyor...</div>
+                </div>
+                <div id="messages-empty" class="hidden p-6 bg-white rounded-xl shadow-md text-center text-gray-500 font-semibold mt-4">
+                    Şu anda hiç yeni mesaj bulunmamaktadır.
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- YÖNETİCİ (ADMIN) PORTALI SONU -->
+    <!-- ============================================== -->
+
+
+    <!-- SEPET ONAY MODALI -->
+    <div id="purchase-flow-modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden justify-center items-center p-4">
+        <div class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-lg transform transition-all duration-300 scale-100">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 id="modal-title" class="text-2xl font-bold text-primary-blue">Sepet Onayı ve Ödeme</h3>
+                <button class="text-gray-500 hover:text-gray-800 text-2xl" onclick="closePurchaseModal()">
+                    &times;
+                </button>
+            </div>
+            
+            <!-- Durum Mesajı Alanı -->
+            <div id="auth-message" class="hidden p-3 mb-4 rounded-lg text-center font-semibold"></div>
+
+            <!-- 1. AUTH GEREKSİNİMİ -->
+            <div id="auth-form-area" class="hidden">
+                 <p class="text-lg font-semibold text-sale-red border-l-4 border-sale-red pl-3">
+                    Satın alma işlemini tamamlamak için lütfen **Giriş Yap**ın.
+                </p>
+                <div class="mt-4 text-center">
+                    <button type="button" class="auth-button bg-primary-blue text-white hover:bg-opacity-90 text-sm" onclick="toggleAuthDropdown(true)">Giriş Yap / Kaydol Menüsüne Git</button>
+                </div>
+            </div>
+
+            <!-- 2. ÖDEME ÖZETİ (Giriş Yapıldıktan Sonra Görünür) -->
+            <div id="checkout-area" class="hidden">
+                <div class="bg-light-bg p-4 rounded-xl mb-6">
+                    <p class="text-lg font-semibold text-primary-blue">Seçilen Paket:</p>
+                    <p id="modal-checkout-package-name" class="text-2xl font-extrabold text-secondary-green mt-1"></p>
+                    <div class="flex justify-between items-center mt-3 pt-3 border-t border-gray-300">
+                        <p class="text-xl font-bold text-gray-800">Toplam Tutar:</p>
+                        <p id="modal-checkout-price" class="text-3xl font-extrabold text-primary-blue"></p>
+                    </div>
+                </div>
+
+                <div id="checkout-content-area">
+                    <div class="text-center">
+                        <p class="mb-4 text-gray-600">Ödeme tamamlandıktan sonra paketiniz otomatik olarak **Kullanıcı Paneli**'ne eklenecektir. (Simülasyon)</p>
+                        <button id="checkout-cta" class="w-full bg-secondary-green text-primary-blue text-xl py-3 rounded-lg font-bold hover:bg-opacity-80 transition duration-300 shadow-lg" onclick="simulatePaymentRedirect()">
+                            Satın Alımı Tamamla (Simülasyon)
+                        </button>
+                    </div>
+                </div>
+            
+                <!-- Başarı Mesajı (Gizli Başlar) -->
+                <div id="checkout-success" class="hidden mt-6 p-4 bg-secondary-green bg-opacity-10 text-secondary-green rounded-lg text-center font-semibold border-l-4 border-secondary-green">
+                    <p class="text-xl">✅ Satın Alma Başarılı!</p>
+                    <p class="mt-2 text-gray-700">Paketiniz **Kullanıcı Paneli**'ne eklendi. Ders programı için size kısa süre içinde ulaşılacaktır.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- İletişim Modal (Danışmanlık Modalı) -->
+    <div id="contact-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden justify-center items-center p-4">
+        <div class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-lg transform transition-all duration-300 scale-100">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-primary-blue">Ücretsiz Danışmanlık Talebi</h3>
+                <button class="text-gray-500 hover:text-gray-800 text-2xl" onclick="closeContactModal()">
+                    &times;
+                </button>
+            </div>
+            <p class="mb-4 text-gray-600">İletişim bilgilerinizle bize ulaşın, size özel bir plan hazırlayalım.</p>
+            
+            <form id="modal-form">
+                <!-- Form alanları aynı kalır -->
+                <div class="mb-4">
+                    <label for="contact-name" class="block text-sm font-medium text-gray-700 mb-1">Adınız Soyadınız</label>
+                    <input type="text" id="contact-name" name="name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-blue focus:border-primary-blue" placeholder="Adınız" required>
+                </div>
+                <div class="mb-4">
+                    <label for="contact-email" class="block text-sm font-medium text-gray-700 mb-1">E-posta Adresi</label>
+                    <input type="email" id="contact-email" name="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-blue focus:border-primary-blue" placeholder="ornek@mail.com" required>
+                </div>
+                <div class="mb-4">
+                    <label for="contact-message" class="block text-sm font-medium text-gray-700 mb-1">Mesajınız</label>
+                    <textarea id="contact-message" name="message" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-blue focus:border-primary-blue" placeholder="Hangi konulara odaklanmak istiyorsunuz?" required></textarea>
+                </div>
+                <button type="submit" class="w-full bg-secondary-green text-white py-3 rounded-lg font-bold hover:bg-opacity-90 transition duration-300">
+                    Gönder ve Teklif Al
+                </button>
+            </form>
+
+            <!-- Gönderme Sonrası Mesaj Alanı -->
+            <div id="contact-modal-success" class="hidden mt-4 p-4 bg-secondary-green bg-opacity-10 text-secondary-green rounded-lg text-center font-semibold">
+                Mesajınız başarıyla iletildi! En kısa sürede sizinle iletişime geçeceğiz.
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript for Interactivity (Firebase Auth, Firestore Functions, Modals, UI) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            onAuthStateChanged, 
+            createUserWithEmailAndPassword, 
+            signInWithEmailAndPassword, 
+            signOut 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        // Firestore importları kaldırıldı ve Local Storage'a geçildi
+        
+        // Global Sabitler ve Değişkenler
+        const ADMIN_EMAIL = "ddegirmenci9@gmail.com";
+        const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-kelime-sihirbazi-app';
+        
+        let auth;
+        let db; // Kaldırıldı, ancak Firebase'i başlatmak için tutulabilir
+        let userId = null;
+        let userEmail = null;
+        let isLoggedIn = false;
+        let isAdmin = false;
+        let isAuthReady = false; 
+        let selectedPackage = {}; // { id, name, price } tutar
+
+        // YENİ PAKET YAPISI (BRONZ/SILVER/GOLD/PLATIN) VE DÜŞÜRÜLMÜŞ FİYATLAR
+        const initialPackages = [
+            // BRONZ TIER - SİLİNMEZ İZ Paketi
+            { id: 'bronze_iz', title: 'SİLİNMEZ İZ Paketi', subtitle: '10 Saat', price: 2990, originalPrice: 4500, discount: 33, features: ['10 Saat Birebir Online Ders', 'Bronz Materyal Erişimi (PDF)', 'Sınav Taktikleri Desteği', 'Ders Kayıtlarına 1 Ay Erişim'], tag: '🥉 BRONZ BAŞLANGIÇ', accent: 'bronze' },
+            // SILVER TIER - ÖZ GÜÇ Atölyesi
+            { id: 'silver_oz', title: 'ÖZ GÜÇ Atölyesi', subtitle: '20 Saat', price: 4990, originalPrice: 7500, discount: 33, features: ['20 Saat Özel Ders', 'Gümüş Materyal Erişimi', 'Yazma Becerileri Atölyesi', 'Ders Kayıtlarına 3 Ay Erişim'], tag: '🥈 GÜMÜŞ KOÇLUK', accent: 'silver' },
+            // GOLD TIER - MİMARİ ZİRVE Koçluk (Öne Çıkan)
+            { id: 'gold_zirve', title: 'MİMARİ ZİRVE Koçluk', subtitle: '30 Saat', price: 8990, originalPrice: 12900, discount: 30, features: ['30 Saat Kapsamlı Ders', 'Tüm Dijital Materyallere Sınırsız Erişim', 'Özel Deneme Analizleri', 'Yıl Boyu Rehberlik Desteği'], tag: '🌟 EN POPÜLER (ALTIN)', accent: 'sale-red' },
+            // PLATINUM TIER - KAPSAMLI ÖĞREK Yıllık
+            { id: 'platinum_tam', title: 'KAPSAMLI ÖĞREK Yıllık', subtitle: '50 Saat+', price: 15990, originalPrice: 22900, discount: 30, features: ['50 Saat Premium Ders', 'Yıl Boyu Sınırsız Soru Çözümü Desteği', 'Birebir Koçluk & Aylık Değerlendirme', 'Tüm Atölyelere Öncelikli Erişim'], tag: '💎 PLATİN GARANTİ', accent: 'premium-gold' },
+        ];
+
+        // Global Data Store (Local Storage)
+        let dataStore = {
+            packages: initialPackages.reduce((acc, pkg) => { acc[pkg.id] = pkg; return acc; }, {}),
+            purchases: JSON.parse(localStorage.getItem('purchases') || '{}'),
+            messages: JSON.parse(localStorage.getItem('messages') || '[]').map(m => ({ ...m, timestamp: new Date(m.timestamp) })) 
+        };
+        
+        // DOM Elementleri
+        const purchaseModal = document.getElementById('purchase-flow-modal');
+        const signInForm = document.getElementById('sign-in-form');
+        const authEmailInput = document.getElementById('auth-email');
+        const authPasswordInput = document.getElementById('auth-password');
+        
+        // Auth Dropdown Elementleri
+        const authMenuButton = document.getElementById('auth-menu-button');
+        const authMenuText = document.getElementById('auth-menu-text');
+        const authMenuIcon = document.getElementById('auth-menu-icon');
+        const authDropdownContent = document.getElementById('auth-dropdown-content');
+        const authContentLoggedOut = document.getElementById('auth-content-logged-out');
+        const authContentLoggedIn = document.getElementById('auth-content-logged-in');
+        const userEmailHeader = document.getElementById('user-email-header');
+        const adminPanelButtonDropdown = document.getElementById('admin-panel-button-dropdown');
+        const userPanelButtonDropdown = document.getElementById('user-panel-button-dropdown');
+        const signOutButtonDropdown = document.getElementById('sign-out-button-dropdown');
+
+
+        // Portal DOM Elementleri
+        const mainContent = document.getElementById('main-content');
+        const adminPortal = document.getElementById('admin-portal');
+        const userPortal = document.getElementById('user-portal');
+        const packagesContainer = document.getElementById('package-cards-container');
+        const adminPackagesContainer = document.getElementById('admin-packages-container');
+        const messagesList = document.getElementById('messages-list');
+        const messageCountSpan = document.getElementById('message-count');
+        const userEmailDisplay = document.getElementById('user-email-display');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const userPackagesList = document.getElementById('user-packages-list');
+
+
+        // Sayfa Yönlendirme
+        window.navigateTo = (view) => {
+            toggleAuthDropdown(false);
+            
+            mainContent.classList.remove('active');
+            adminPortal.classList.remove('active');
+            userPortal.classList.remove('active');
+            
+            if (view === 'admin' && isAdmin) {
+                adminPortal.classList.add('active');
+                showAdminTab('packages');
+            } else if (view === 'user' && isLoggedIn && !isAdmin) {
+                userPortal.classList.add('active');
+                renderUserPanel(); 
+            } else {
+                mainContent.classList.add('active');
+                window.location.hash = '';
+            }
+        };
+
+        // Admin Tab Yönetimi
+        window.showAdminTab = (tabId) => {
+            document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+            const tabElement = document.getElementById(`admin-${tabId}`);
+            if (tabElement) tabElement.classList.add('active');
+
+            document.querySelectorAll('.flex > button[id^="tab-"]').forEach(btn => {
+                btn.classList.remove('border-primary-blue', 'text-primary-blue');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+            const tabButton = document.getElementById(`tab-${tabId}`);
+            if (tabButton) {
+                tabButton.classList.add('border-primary-blue', 'text-primary-blue');
+                tabButton.classList.remove('border-transparent', 'text-gray-500');
+            }
+            
+            if (tabId === 'messages') renderAdminMessages();
+            if (tabId === 'packages') renderAdminPackageForms();
+        };
+
+        /* ================================================= */
+        /* === FIREBASE AUTH & UI YÖNETİMİ === */
+        /* ================================================= */
+
+        async function initializeFirebase() {
+            try {
+                const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                
+                // Auth durumu hazır olana kadar bekle
+                onAuthStateChanged(auth, (user) => {
+                    userEmail = user?.email || null;
+                    
+                    isAdmin = userEmail === ADMIN_EMAIL;
+                    isLoggedIn = !!user;
+                    userId = user ? user.uid : (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15));
+                    isAuthReady = true;
+
+                    updateAuthUI();
+                    
+                    // İlk render
+                    if (packagesContainer) renderPackages(dataStore.packages);
+
+                    // Eğer giriş sonrası ödeme modalı açıksa, akışı başlat
+                    if (isLoggedIn && !purchaseModal.classList.contains('hidden')) {
+                        showPurchaseFlow(selectedPackage.name, selectedPackage.price);
+                    }
+                    
+                    // Admin mesaj sayısını güncelle
+                    if (messageCountSpan) messageCountSpan.textContent = dataStore.messages.filter(m => m.status === 'new').length;
+                });
+
+            } catch (error) {
+                console.error("Firebase başlatma hatası:", error);
+                if (authMenuText) authMenuText.textContent = 'Hata!';
+            }
+        }
+        
+        // Auth Dropdown Açma/Kapama
+        window.toggleAuthDropdown = (forceOpen = null) => {
+            const isHidden = authDropdownContent?.classList?.contains('hidden');
+            const shouldOpen = forceOpen !== null ? forceOpen : isHidden;
+
+            if (!authDropdownContent) return;
+
+            if (shouldOpen) {
+                authDropdownContent.classList.remove('hidden');
+                if (authMenuIcon) authMenuIcon.classList.add('rotate-180');
+                
+                if (isLoggedIn) {
+                    if (authContentLoggedOut) authContentLoggedOut.classList.add('hidden');
+                    if (authContentLoggedIn) authContentLoggedIn.classList.remove('hidden');
+                } else {
+                    if (authContentLoggedIn) authContentLoggedIn.classList.add('hidden');
+                    if (authContentLoggedOut) authContentLoggedOut.classList.remove('hidden');
+                }
+            } else {
+                authDropdownContent.classList.add('hidden');
+                if (authMenuIcon) authMenuIcon.classList.remove('rotate-180');
+            }
+        };
+
+        // Auth Dropdown/Header UI Güncellemesi
+        function updateAuthUI() {
+            if (isLoggedIn) {
+                const displayName = userEmail ? userEmail.split('@')[0] : 'Kullanıcı';
+                if (authMenuText) authMenuText.textContent = `${displayName}`;
+                if (authMenuButton) authMenuButton.classList.replace('bg-primary-blue', 'bg-secondary-green');
+                if (userEmailHeader) userEmailHeader.textContent = userEmail;
+                if (userEmailDisplay) userEmailDisplay.textContent = userEmail;
+                if (userIdDisplay) userIdDisplay.textContent = userId;
+
+                if (adminPanelButtonDropdown) adminPanelButtonDropdown.classList.toggle('hidden', !isAdmin);
+                if (userPanelButtonDropdown) userPanelButtonDropdown.classList.toggle('hidden', isAdmin);
+                
+                // Mobil menüdeki panel butonlarını güncelle
+                if (document.getElementById('user-panel-button-mobile')) document.getElementById('user-panel-button-mobile').classList.toggle('hidden', isAdmin);
+                if (document.getElementById('admin-panel-button-mobile')) document.getElementById('admin-panel-button-mobile').classList.toggle('hidden', !isAdmin);
+                if (document.getElementById('sign-out-button-mobile')) document.getElementById('sign-out-button-mobile').classList.remove('hidden');
+
+            } else {
+                if (authMenuText) authMenuText.textContent = 'Giriş Yap / Kaydol';
+                if (authMenuButton) authMenuButton.classList.replace('bg-secondary-green', 'bg-primary-blue');
+                
+                if (document.getElementById('user-panel-button-mobile')) document.getElementById('user-panel-button-mobile').classList.add('hidden');
+                if (document.getElementById('admin-panel-button-mobile')) document.getElementById('admin-panel-button-mobile').classList.add('hidden');
+                if (document.getElementById('sign-out-button-mobile')) document.getElementById('sign-out-button-mobile').classList.add('hidden');
+                
+                const anonId = userId ? userId.substring(0, 8) + '...' : 'Bilinmiyor';
+                if(userEmailDisplay) userEmailDisplay.textContent = 'Giriş Yapılmadı';
+                if(userIdDisplay) userIdDisplay.textContent = `Anonim ID: ${anonId}`;
+            }
+            // Panellerin zorla kapatılması
+            if (!isAdmin && adminPortal && adminPortal.classList.contains('active')) navigateTo('main');
+            if (!isLoggedIn && userPortal && userPortal.classList.contains('active')) navigateTo('main');
+        }
+        
+        function showAuthMessageDropdown(type, message) {
+            const authMessage = document.getElementById('auth-message-dropdown');
+            if (!authMessage) return;
+
+            authMessage.textContent = message;
+            authMessage.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-green-100', 'text-green-800', 'bg-yellow-100', 'text-yellow-800');
+            
+            if (type === 'error') {
+                authMessage.classList.add('bg-red-100', 'text-red-800');
+            } else if (type === 'success') {
+                authMessage.classList.add('bg-green-100', 'text-green-800');
+            } else {
+                 authMessage.classList.add('bg-yellow-100', 'text-yellow-800');
+            }
+        }
+
+        // Giriş
+        signInForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = authEmailInput.value;
+            const password = authPasswordInput.value;
+            showAuthMessageDropdown('info', 'Giriş deneniyor...');
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                showAuthMessageDropdown('success', 'Giriş Başarılı!');
+                setTimeout(() => toggleAuthDropdown(false), 1000);
+            } catch (error) {
+                console.error("Giriş hatası:", error);
+                let errorMessage = 'Giriş Başarısız.';
+                if (error.code === 'auth/wrong-password') {
+                    errorMessage = 'Hatalı şifre girdiniz.';
+                } else if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+                    errorMessage = 'Kullanıcı bulunamadı veya şifre yanlış.';
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMessage = 'Geçerli bir e-posta adresi giriniz.';
+                }
+                showAuthMessageDropdown('error', `${errorMessage}`);
+            }
+        });
+
+        // Kayıt Ol
+        document.getElementById('register-button').addEventListener('click', async () => {
+            const email = authEmailInput.value;
+            const password = authPasswordInput.value;
+            showAuthMessageDropdown('info', 'Kayıt deneniyor...');
+
+            if (!email || password.length < 6) {
+                showAuthMessageDropdown('error', 'E-posta ve en az 6 karakterli şifre giriniz.');
+                return;
+            }
+
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                showAuthMessageDropdown('success', 'Kayıt ve Giriş Başarılı!');
+                setTimeout(() => toggleAuthDropdown(false), 1000);
+            } catch (error) {
+                console.error("Kayıt hatası:", error);
+                let errorMessage = 'Kayıt Başarısız.';
+                 if (error.code === 'auth/email-already-in-use') {
+                    errorMessage = 'Bu e-posta zaten kayıtlı.';
+                } else if (error.code === 'auth/weak-password') {
+                    errorMessage = 'Şifre çok zayıf (minimum 6 karakter).';
+                }
+                showAuthMessageDropdown('error', `${errorMessage}`);
+            }
+        });
+
+        // Çıkış Yap
+        window.signOutFromAuth = async () => {
+            try {
+                await signOut(auth);
+                console.log("Çıkış yapıldı.");
+                navigateTo('main');
+            } catch (error) {
+                console.error("Çıkış hatası:", error);
+            }
+        }
+        if (signOutButtonDropdown) signOutButtonDropdown.addEventListener('click', signOutFromAuth);
+        
+        /* ================================================= */
+        /* === DATA İŞLEMLERİ (LOCALSTORAGE SIMULASYONU) === */
+        /* ================================================= */
+        
+        // 1. Admin: Paket Güncelleme İşlemi (Local Storage)
+        window.handlePackageUpdate = (packageId) => {
+            if (!isAdmin) return;
+            const form = document.getElementById(`package-form-${packageId}`);
+            const statusDiv = document.getElementById(`package-status-${packageId}`);
+            
+            if (!form || !statusDiv) return;
+
+            statusDiv.textContent = 'Güncelleniyor...';
+            statusDiv.classList.remove('hidden', 'bg-green-100', 'bg-red-100');
+            statusDiv.classList.add('bg-yellow-100', 'text-yellow-800');
+
+            try {
+                const title = form.querySelector('[name="title"]').value;
+                const price = parseInt(form.querySelector('[name="price"]').value);
+                const originalPrice = parseInt(form.querySelector('[name="originalPrice"]').value);
+                const subtitle = form.querySelector('[name="subtitle"]').value;
+                const tag = form.querySelector('[name="tag"]').value;
+                const featuresText = form.querySelector('[name="features"]').value;
+                const features = featuresText.split('\n').map(f => f.trim()).filter(f => f.length > 0);
+                
+                if (isNaN(price) || isNaN(originalPrice)) throw new Error("Fiyatlar geçerli bir sayı olmalıdır.");
+                const discount = originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
+
+                // Veriyi Güncelle
+                dataStore.packages[packageId] = {
+                    ...dataStore.packages[packageId], // Mevcut accent color gibi verileri koru
+                    id: packageId,
+                    title, price, originalPrice, discount, subtitle, features, tag,
+                };
+                
+                // Firestore yerine Local Storage'a kaydetme (Simülasyon)
+                localStorage.setItem('packages', JSON.stringify(dataStore.packages));
+
+
+                statusDiv.textContent = '✅ Başarıyla güncellendi!';
+                statusDiv.classList.replace('bg-yellow-100', 'bg-green-100');
+                statusDiv.classList.replace('text-yellow-800', 'text-green-800');
+
+                // Tüm UI'ı yeniden render et
+                renderPackages(dataStore.packages);
+                renderAdminPackageForms();
+
+            } catch (error) {
+                console.error("Paket güncelleme hatası:", error);
+                statusDiv.textContent = `❌ Güncelleme başarısız: ${error.message || 'Bilinmeyen Hata'}`;
+                statusDiv.classList.replace('bg-yellow-100', 'bg-red-100');
+                statusDiv.classList.replace('text-yellow-800', 'text-red-800');
+            }
+            setTimeout(() => statusDiv.classList.add('hidden'), 3000);
+        };
+        
+        // 2. Kullanıcı: İletişim Formu Gönderimi (Local Storage)
+        document.getElementById('modal-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('contact-name').value;
+            const email = document.getElementById('contact-email').value;
+            const message = document.getElementById('contact-message').value;
+
+            // Mesajları Güncelle
+            dataStore.messages.push({
+                name: name,
+                email: email,
+                message: message,
+                status: 'new',
+                timestamp: new Date()
+            });
+
+            localStorage.setItem('messages', JSON.stringify(dataStore.messages));
+
+            const contactModalForm = document.getElementById('modal-form');
+            const contactModalSuccess = document.getElementById('contact-modal-success');
+            
+            if (contactModalForm) contactModalForm.classList.add('hidden');
+            if (contactModalSuccess) contactModalSuccess.classList.remove('hidden');
+            
+            // Admin panelindeki mesaj sayısını güncelle
+            if(messageCountSpan) messageCountSpan.textContent = dataStore.messages.filter(m => m.status === 'new').length;
+
+            setTimeout(closeContactModal, 3000);
+        });
+        
+        // 3. Admin: Mesajı İşlendi Olarak İşaretle (Local Storage)
+        window.markMessageAsProcessed = (index) => {
+            if (!isAdmin) return;
+            
+            const sortedMessages = dataStore.messages.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            const targetMessage = sortedMessages[index];
+
+            if (targetMessage) {
+                 // Orjinal dizideki mesajı bul ve güncelle
+                const originalIndex = dataStore.messages.findIndex(m => m.name === targetMessage.name && m.email === targetMessage.email && new Date(m.timestamp).getTime() === new Date(targetMessage.timestamp).getTime());
+                
+                if(originalIndex !== -1) {
+                    dataStore.messages[originalIndex].status = 'processed';
+                    localStorage.setItem('messages', JSON.stringify(dataStore.messages));
+                }
+                
+                renderAdminMessages(); // UI'ı yeniden çiz
+            }
+        };
+
+
+        // 4. Simülasyon: Satın Alma İşlemi (Local Storage)
+        window.simulatePaymentRedirect = () => {
+             if (!isLoggedIn || !userId || !selectedPackage.id) {
+                 // Modal içindeki hata mesajı kullanılmalı
+                 const authMessage = document.getElementById('auth-message');
+                 if(authMessage) {
+                    authMessage.textContent = '❌ Lütfen satın alma işlemine devam etmek için giriş yapın.';
+                    authMessage.classList.remove('hidden', 'bg-yellow-100', 'text-yellow-800', 'bg-green-100', 'text-green-800');
+                    authMessage.classList.add('bg-red-100', 'text-red-800');
+                 }
+                 return;
+             }
+
+            // Satın alma işlemini Local Storage'a kaydet
+            if (!dataStore.purchases[userId]) {
+                dataStore.purchases[userId] = [];
+            }
+            
+            // Satın alınan paketin detaylarını al
+            const pkgDetails = dataStore.packages[selectedPackage.id];
+
+            dataStore.purchases[userId].push({
+                packageId: selectedPackage.id,
+                packageName: pkgDetails.title,
+                price: pkgDetails.price,
+                purchaseDate: new Date(),
+                subtitle: pkgDetails.subtitle,
+                status: 'completed',
+            });
+            
+            localStorage.setItem('purchases', JSON.stringify(dataStore.purchases));
+
+            // UI güncelleme (Simülasyon)
+            const checkoutContentArea = document.getElementById('checkout-content-area');
+            const checkoutSuccess = document.getElementById('checkout-success');
+
+            if(checkoutContentArea) checkoutContentArea.classList.add('hidden');
+            if(checkoutSuccess) checkoutSuccess.classList.remove('hidden');
+
+            setTimeout(() => {
+                closePurchaseModal();
+                // Satın alma sonrası kullanıcıyı panele yönlendir
+                if (!isAdmin) navigateTo('user');
+            }, 3000);
+        };
+        
+        /* ================================================= */
+        /* === KULLANICI PANELİ VERİ VE RENDER İŞLEMLERİ === */
+        /* ================================================= */
+
+        function renderUserPanel() {
+            if (!isLoggedIn || isAdmin || !userId) return;
+
+            const purchasedPackages = dataStore.purchases[userId] || [];
+
+            if(userPackagesList) userPackagesList.innerHTML = '';
+            const loading = document.getElementById('user-packages-loading');
+            const empty = document.getElementById('user-packages-empty');
+
+            if(loading) loading.classList.add('hidden');
+
+            if (purchasedPackages.length === 0) {
+                if(empty) empty.classList.remove('hidden');
+                return;
+            }
+
+            if(empty) empty.classList.add('hidden');
+
+            purchasedPackages.forEach((pkg) => {
+                const date = new Date(pkg.purchaseDate).toLocaleDateString('tr-TR');
+                
+                const itemHtml = `
+                    <div class="p-4 bg-light-bg rounded-xl shadow-md border-l-8 border-secondary-green flex justify-between items-center">
+                        <div>
+                            <p class="text-xl font-bold text-primary-blue">${pkg.packageName}</p>
+                            <p class="text-md text-gray-700 mt-1">
+                                Süre/Saat: <span class="font-medium">${pkg.subtitle || 'Bilinmiyor'}</span>
+                            </p>
+                            <p class="text-sm text-gray-500 mt-2">Satın Alma Tarihi: ${date}</p>
+                        </div>
+                        <button class="bg-primary-blue text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-opacity-90 transition duration-300 flex items-center" onclick="alert('Materyal sayfanız simüle edilmiştir. Buradan ders notlarınıza yönlendirileceksiniz.')">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4m-4-2l4-4m0 0V4m0 4h-4"></path></svg>
+                            Materyallere Eriş
+                        </button>
+                    </div>
+                `;
+                if(userPackagesList) userPackagesList.innerHTML += itemHtml;
+            });
+        }
+        
+        window.copyUserId = () => {
+            if (userId) {
+                const tempInput = document.createElement('input');
+                tempInput.value = userId;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                
+                alert('Kullanıcı ID başarıyla kopyalandı.'); 
+            }
+        };
+
+
+        /* ================================================= */
+        /* === DATA RENDERING (HTML OLUŞTURMA) === */
+        /* ================================================= */
+
+        // Paket Kartlarını Render Etme (Frontend)
+        function renderPackages(packagesData) {
+            if(!packagesContainer) return; 
+
+            packagesContainer.innerHTML = '';
+            const loadingMessage = document.getElementById('packages-loading-message');
+            if(loadingMessage) loadingMessage.classList.add('hidden'); 
+
+            // Paket sıralamasını belirle: Bronz, Silver, Gold, Platinum
+            const packageOrder = ['bronze_iz', 'silver_oz', 'gold_zirve', 'platinum_tam'];
+
+            packageOrder.forEach(id => {
+                const pkg = packagesData[id]; 
+                if (!pkg) return;
+
+                const isFeatured = pkg.id === 'gold_zirve';
+                
+                let accentBorder = 'border-gray-200';
+                if (pkg.id === 'bronze_iz') accentBorder = 'border-bronze';
+                if (pkg.id === 'silver_oz') accentBorder = 'border-silver';
+                if (pkg.id === 'platinum_tam') accentBorder = 'border-platinum';
+                if (isFeatured) accentBorder = 'border-primary-blue'; // Gold için kırmızı değil, mavi border
+
+                const cardClasses = isFeatured
+                    ? `relative bg-sale-red text-white p-8 flex flex-col rounded-xl shadow-2xl transform scale-105 border-b-8 ${accentBorder} transition duration-300 hover:scale-[1.07]`
+                    : `relative bg-white p-6 flex flex-col rounded-xl shadow-lg border border-gray-200 border-b-8 ${accentBorder} transition duration-300 hover:shadow-xl`;
+
+                const titleColor = isFeatured ? 'text-premium-gold' : 'text-primary-blue';
+                const priceColor = isFeatured ? 'text-white' : 'text-primary-blue';
+                const featureColor = isFeatured ? 'text-gray-200' : 'text-gray-700';
+                const tagColor = isFeatured ? 'text-white' : 'text-gray-500';
+                const buttonBg = isFeatured ? 'bg-primary-blue text-white hover:bg-opacity-80' : 'bg-secondary-green text-white hover:bg-opacity-90';
+
+                const saleBadge = pkg.discount > 0 && pkg.discount < 100 ? `
+                    <span class="sale-badge absolute px-4 py-2 text-md font-extrabold bg-sale-red text-white rounded-lg shadow-lg">
+                        %${pkg.discount} İNDİRİM
+                    </span>
+                ` : '';
+                
+                const freeTag = pkg.price === 0 ? `
+                     <span class="sale-badge absolute px-4 py-2 text-md font-extrabold bg-secondary-green text-white rounded-lg shadow-lg">
+                        ÜCRETSİZ
+                    </span>
+                ` : '';
+
+                const originalPriceHtml = pkg.discount > 0 && pkg.discount < 100 ? `
+                    <span class="text-sm line-through ${isFeatured ? 'text-red-300' : 'text-gray-400'} mr-2">${pkg.originalPrice.toLocaleString('tr-TR')} TL</span>
+                ` : '';
+
+
+                const cardHTML = `
+                    <div class="${cardClasses}">
+                        ${saleBadge}
+                        ${freeTag}
+                        <h3 class="text-sm font-semibold mb-2 ${tagColor} ${pkg.id === 'platinum_tam' ? 'text-premium-gold' : ''}">${pkg.tag}</h3>
+                        <h3 class="text-${isFeatured ? '3xl' : '2xl'} font-bold mb-4 ${titleColor}">${pkg.title}</h3>
+                        
+                        <div class="mb-6 h-16">
+                            ${originalPriceHtml}
+                            <p class="text-${isFeatured ? '5xl' : '3xl'} font-extrabold ${priceColor} inline-block">
+                                ${pkg.price === 0 ? 'BEDAVA' : pkg.price.toLocaleString('tr-TR') + ' TL'} 
+                                <span class="text-base font-normal ${isFeatured ? 'text-gray-300' : 'text-gray-500'}"> / ${pkg.subtitle}</span>
+                            </p>
+                        </div>
+
+                        <ul class="space-y-3 mb-6 flex-grow text-sm ${featureColor}">
+                            ${pkg.features.map(f => `<li class="flex items-start">
+                                <span class="text-secondary-green text-xl mr-2 mt-[-3px] ${isFeatured ? 'text-premium-gold' : ''}">
+                                    ${f.includes('hariçtir') || f.includes('Yok') ? '❌' : '✓'}
+                                </span>
+                                <span>${f}</span>
+                            </li>`).join('')}
+                        </ul>
+                        <button class="w-full ${buttonBg} py-3 rounded-xl font-bold transition duration-300 shadow-lg mt-4" onclick="showPurchaseModal('${pkg.id}', '${pkg.title}', ${pkg.price})">
+                            ${pkg.price === 0 ? 'Ücretsiz Kaydol' : 'Sepete Ekle'}
+                        </button>
+                    </div>
+                `;
+                packagesContainer.innerHTML += cardHTML;
+            });
+        }
+
+        // Admin: Paket Güncelleme Formlarını Render Etme
+        function renderAdminPackageForms() {
+            if (!isAdmin || !adminPackagesContainer) return;
+
+            const packagesData = dataStore.packages;
+
+            adminPackagesContainer.innerHTML = '';
+            const loading = document.getElementById('admin-packages-loading');
+            if(loading) loading.classList.add('hidden');
+
+            const packageOrder = ['bronze_iz', 'silver_oz', 'gold_zirve', 'platinum_tam'];
+
+            packageOrder.forEach(id => {
+                const pkg = packagesData[id];
+                if (!pkg) return;
+                
+                const accentColor = pkg.accent === 'sale-red' ? 'bg-sale-red text-white' : 'border-primary-blue text-primary-blue';
+
+                const formHtml = `
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-l-8 ${pkg.id === 'gold_zirve' ? 'border-sale-red' : 'border-primary-blue'}">
+                        <h3 class="text-2xl font-bold mb-4 ${accentColor.includes('bg-') ? 'text-sale-red' : 'text-primary-blue'}">${pkg.title} (${id.toUpperCase()})</h3>
+                        <form id="package-form-${id}" onsubmit="event.preventDefault(); handlePackageUpdate('${id}');" class="space-y-4">
+                            
+                            <!-- Başlık -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Başlık</label>
+                                <input type="text" name="title" value="${pkg.title || ''}" class="w-full px-3 py-2 border rounded-lg" required>
+                            </div>
+
+                            <!-- Tag -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Etiket (Tag)</label>
+                                <input type="text" name="tag" value="${pkg.tag || ''}" class="w-full px-3 py-2 border rounded-lg" required>
+                            </div>
+                            
+                            <!-- Orijinal Fiyat -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Orijinal Fiyat (TL)</label>
+                                <input type="number" name="originalPrice" value="${pkg.originalPrice || 0}" class="w-full px-3 py-2 border rounded-lg" required>
+                            </div>
+                            
+                            <!-- İndirimli Fiyat -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Satış Fiyatı (TL)</label>
+                                <input type="number" name="price" value="${pkg.price || 0}" class="w-full px-3 py-2 border rounded-lg" required>
+                                <p class="text-xs text-sale-red mt-1">Hesaplanan İndirim Yüzdesi: **${pkg.discount}%**</p>
+                            </div>
+
+                            <!-- Alt Başlık (Subtitle) -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Alt Başlık (Örn: 10 Saat)</label>
+                                <input type="text" name="subtitle" value="${pkg.subtitle || ''}" class="w-full px-3 py-2 border rounded-lg" required>
+                            </div>
+
+                            <!-- Özellikler (Features) -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Özellikler (Her özellik yeni satırda)</label>
+                                <textarea name="features" rows="4" class="w-full px-3 py-2 border rounded-lg">${pkg.features ? pkg.features.join('\n') : ''}</textarea>
+                            </div>
+
+                            <button type="submit" class="w-full bg-secondary-green text-white py-2 rounded-lg font-bold hover:bg-opacity-90 transition duration-300">
+                                Kaydet ve Güncelle
+                            </button>
+                            
+                            <div id="package-status-${id}" class="hidden p-2 text-sm text-center rounded-lg font-semibold"></div>
+                        </form>
+                    </div>
+                `;
+                adminPackagesContainer.innerHTML += formHtml;
+            });
+        }
+
+        // Admin: Mesajları Render Etme
+        function renderAdminMessages() {
+            if (!isAdmin || !messagesList) return;
+            // Mesajları tarihe göre tersten sırala (en yeni en üstte)
+            const messages = dataStore.messages.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)); 
+
+            messagesList.innerHTML = '';
+            const loading = document.getElementById('messages-loading');
+            const empty = document.getElementById('messages-empty');
+
+            if(loading) loading.classList.add('hidden');
+            
+            const newMessagesCount = messages.filter(m => m.status === 'new').length;
+            if(messageCountSpan) messageCountSpan.textContent = newMessagesCount;
+
+            if (messages.length === 0) {
+                if(empty) empty.classList.remove('hidden');
+                return;
+            }
+            if(empty) document.getElementById('messages-empty').classList.add('hidden');
+
+            messages.forEach((msg, index) => {
+                const date = new Date(msg.timestamp).toLocaleDateString('tr-TR') + ' ' + new Date(msg.timestamp).toLocaleTimeString('tr-TR');
+                const isNew = msg.status === 'new';
+                
+                const messageHtml = `
+                    <div class="bg-white p-4 rounded-xl shadow-md border-l-4 ${isNew ? 'border-sale-red' : 'border-secondary-green'} transition duration-300 hover:shadow-xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-lg font-bold text-primary-blue">${msg.name}</p>
+                                <p class="text-sm text-gray-600">${msg.email}</p>
+                            </div>
+                            <span class="text-xs ${isNew ? 'text-sale-red font-bold' : 'text-gray-400'}">${isNew ? 'YENİ TALEP!' : 'İşlendi'} - ${date}</span>
+                        </div>
+                        <p class="mt-3 text-gray-800 border-t pt-3">${msg.message}</p>
+                        
+                        ${isNew ? `
+                            <button class="mt-3 bg-secondary-green text-white px-3 py-1 rounded-lg text-xs font-bold hover:bg-opacity-80" onclick="markMessageAsProcessed(${index})">
+                                İşlendi Olarak İşaretle
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+                messagesList.innerHTML += messageHtml;
+            });
+        }
+        
+        /* ================================================= */
+        /* === DİĞER MODAL VE ETKİLEŞİM FONKSİYONLARI === */
+        /* ================================================= */
+
+        // Satın Alma Akışı Fonksiyonları
+        function showPurchaseFlow(packageName, price) {
+             const checkoutPrice = document.getElementById('modal-checkout-price');
+             const checkoutPackageName = document.getElementById('modal-checkout-package-name');
+            
+            if (isLoggedIn) {
+                document.getElementById('auth-form-area').classList.add('hidden');
+                document.getElementById('checkout-area').classList.remove('hidden');
+
+                if (checkoutPackageName) checkoutPackageName.textContent = packageName;
+                if (checkoutPrice) checkoutPrice.textContent = `${price.toLocaleString('tr-TR')} TL`;
+            } else {
+                document.getElementById('auth-form-area').classList.remove('hidden');
+                document.getElementById('checkout-area').classList.add('hidden');
+            }
+
+            if (purchaseModal) {
+                purchaseModal.classList.remove('hidden');
+                purchaseModal.classList.add('flex');
+            }
+            
+            const success = document.getElementById('checkout-success');
+            const content = document.getElementById('checkout-content-area');
+            const message = document.getElementById('auth-message');
+
+            if(success) success.classList.add('hidden');
+            if(content) content.classList.remove('hidden');
+            if(message) message.classList.add('hidden');
+        }
+
+        window.showPurchaseModal = (packageId, packageName, price) => {
+            selectedPackage = { id: packageId, name: packageName, price: price };
+            showPurchaseFlow(packageName, price);
+        };
+
+        window.closePurchaseModal = () => {
+            if (purchaseModal) {
+                purchaseModal.classList.add('hidden');
+                purchaseModal.classList.remove('flex');
+            }
+            if(signInForm) signInForm.reset();
+        };
+
+
+        // İletişim Modal Fonksiyonları
+        const contactModal = document.getElementById('contact-modal');
+        const contactModalForm = document.getElementById('modal-form');
+        const contactModalSuccess = document.getElementById('contact-modal-success');
+
+        window.showContactModal = () => {
+            if (contactModal) {
+                contactModal.classList.remove('hidden');
+                contactModal.classList.add('flex');
+            }
+            if (contactModalForm) contactModalForm.reset();
+            if (contactModalForm) contactModalForm.classList.remove('hidden');
+            if (contactModalSuccess) contactModalSuccess.classList.add('hidden');
+        }
+
+        window.closeContactModal = () => {
+            if (contactModal) {
+                contactModal.classList.add('hidden');
+                contactModal.classList.remove('flex');
+            }
+        }
+
+        // Teaser (Örnek İçerik) Açma/Kapama (Accordion benzeri)
+        function setupTeaser(buttonId, contentId) {
+            const button = document.getElementById(buttonId);
+            const content = document.getElementById(contentId);
+            const icon = button ? button.querySelector('span:last-child') : null;
+
+            if (!button || !content || !icon) return;
+
+            button.addEventListener('click', () => {
+                const isHidden = content.classList.contains('content-hidden');
+
+                document.querySelectorAll('#materyaller .content-visible').forEach(c => {
+                    if (c !== content) {
+                        c.classList.remove('content-visible');
+                        c.classList.add('content-hidden');
+                        const otherButton = c.previousElementSibling;
+                        if(otherButton && otherButton.tagName === 'BUTTON') {
+                            const otherIcon = otherButton.querySelector('span:last-child');
+                            if(otherIcon) otherIcon.classList.remove('rotate-180');
+                        }
+                    }
+                });
+
+                if (isHidden) {
+                    content.classList.remove('content-hidden');
+                    content.classList.add('content-visible');
+                    icon.classList.add('rotate-180');
+                } else {
+                    content.classList.remove('content-visible');
+                    content.classList.add('content-hidden');
+                    icon.classList.remove('rotate-180');
+                }
+            });
+        }
+
+        // DOM Hazırlık ve Olay Dinleyicileri
+        document.addEventListener('DOMContentLoaded', () => {
+            // Teaser kurulumu
+            setupTeaser('teaser-okuma-btn', 'teaser-okuma-content');
+            setupTeaser('teaser-yazma-btn', 'teaser-yazma-content'); 
+            setupTeaser('teaser-dinleme-btn', 'teaser-dinleme-content');
+            setupTeaser('teaser-konusma-btn', 'teaser-konusma-content');
+            setupTeaser('teaser-lgs1-btn', 'teaser-lgs1-content');
+            setupTeaser('teaser-lgs2-btn', 'teaser-lgs2-content');
+            setupTeaser('teaser-lgs3-btn', 'teaser-lgs3-content');
+            setupTeaser('teaser-tyt1-btn', 'teaser-tyt1-content');
+            setupTeaser('teaser-tyt2-btn', 'teaser-tyt2-content');
+            setupTeaser('teaser-tyt3-btn', 'teaser-tyt3-content');
+
+            // Mobil Menü Açma/Kapama
+            const menuButton = document.getElementById('menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            if (menuButton && mobileMenu) {
+                menuButton.addEventListener('click', function() {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+
+            // Sayfa içi linklere tıklayınca mobil menüyü kapatma
+            document.querySelectorAll('#mobile-menu a').forEach(item => {
+                item.addEventListener('click', () => {
+                    if(mobileMenu) mobileMenu.classList.add('hidden');
+                });
+            });
+
+            // Modal dışına tıklayınca kapatma
+            [contactModal, purchaseModal].forEach(modal => {
+                if(modal) {
+                    modal.addEventListener('click', function(e) {
+                        if (e.target === modal) {
+                            if (modal.id === 'contact-modal') window.closeContactModal();
+                            if (modal.id === 'purchase-flow-modal') window.closePurchaseModal();
+                        }
+                    });
+                }
+            });
+            
+            // ESC tuşu ile Auth Dropdown kapatma
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    toggleAuthDropdown(false);
+                }
+            });
+
+            // Firebase'i başlat
+            initializeFirebase();
+        });
+    </script>
+</body>
+</html>
